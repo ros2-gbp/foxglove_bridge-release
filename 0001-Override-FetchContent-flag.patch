@@ -1,4 +1,4 @@
-From 65943e95e89d46c013675cd10178c2c0fcbad7e6 Mon Sep 17 00:00:00 2001
+From 2ab586098049e9b74b5651111f775bdd7a8da419 Mon Sep 17 00:00:00 2001
 From: Eric Lujan <eric@foxglove.dev>
 Date: Thu, 25 Sep 2025 12:18:20 -0700
 Subject: [PATCH] Override FetchContent flag
