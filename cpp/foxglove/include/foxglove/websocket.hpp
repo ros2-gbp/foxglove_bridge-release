@@ -252,15 +252,15 @@ struct WebSocketServerCallbacks {
 #pragma warning(pop)
 #endif
 
-/// @cond foxglove_internal
 /// @brief TLS configuration for a WebSocket server.
 struct TlsIdentity {
-  /// @brief PEM-formatted x509 certificate for the server.
+  /// @brief PEM-encoded X.509 certificate for the server.
+  ///
+  /// Only the first certificate in the PEM data is used.
   std::vector<std::byte> cert;
-  /// @brief PEM-formatted pkcs8 private key for the server.
+  /// @brief PEM-encoded PKCS#8 private key for the server.
   std::vector<std::byte> key;
 };
-/// @endcond
 
 /// @brief Options for a WebSocket server.
 struct WebSocketServerOptions {
@@ -304,9 +304,11 @@ struct WebSocketServerOptions {
   /// required when a handler is supplied; setting only one returns
   /// `FoxgloveError::ValueError` from `WebSocketServer::create`.
   ParameterHandler parameter_handler;
-  /// @brief (internal) TLS configuration for the server.
+  /// @brief TLS configuration for the server.
   ///
-  /// This option is under active development and may change.
+  /// When set, the server only accepts `wss://` connections. If the
+  /// certificate or key cannot be parsed, `WebSocketServer::create` returns an
+  /// error.
   std::optional<TlsIdentity> tls_identity = std::nullopt;
   /// @cond foxglove_internal
   /// @brief (internal) Information about the server, which is shared with clients.
@@ -431,6 +433,27 @@ public:
   /// @param id Optional message ID.
   [[nodiscard]] FoxgloveError publishStatus(
     WebSocketServerStatusLevel level, std::string_view message,
+    std::optional<std::string_view> id = std::nullopt
+  ) const noexcept;
+
+  /// @brief Sends a status message to a single client.
+  ///
+  /// The client is identified by the `client_id` passed to WebSocketServerCallbacks. If the
+  /// client is unknown or has disconnected, the status is silently dropped and this method returns
+  /// FoxgloveError::Ok.
+  ///
+  /// This method may be called from within WebSocketServerCallbacks, such as
+  /// `onClientAdvertise`.
+  ///
+  /// The caller may optionally provide a message ID, which can be used in a
+  /// subsequent call to `removeStatus()`.
+  ///
+  /// @param client_id Client ID.
+  /// @param level Status level value.
+  /// @param message Status message.
+  /// @param id Optional message ID.
+  [[nodiscard]] FoxgloveError sendStatus(
+    uint32_t client_id, WebSocketServerStatusLevel level, std::string_view message,
     std::optional<std::string_view> id = std::nullopt
   ) const noexcept;
 
