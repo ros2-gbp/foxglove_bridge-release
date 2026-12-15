@@ -460,8 +460,8 @@ typedef uint8_t foxglove_reliability;
  * The preferred backend for encoding published video tracks.
  *
  * `Auto` lets the SDK choose, and also defers to the `FOXGLOVE_VIDEO_ENCODER` environment
- * variable when set. If the requested backend is unavailable on the host, the SDK falls back
- * to another compatible encoder.
+ * variable when set. If the requested backend is unavailable on the host, the SDK logs a
+ * warning and falls back to another compatible encoder.
  */
 enum foxglove_video_encoder_backend
 #if defined(__cplusplus) || __STDC_VERSION__ >= 202311L
@@ -6377,14 +6377,16 @@ foxglove_error foxglove_gateway_publish_connection_graph(const struct foxglove_g
 /**
  * Initialize SDK logging with the given severity level.
  *
- * The SDK logs informational messages to stderr. Any messages below the given level are not
- * logged.
+ * The SDK logs to stderr. Messages from the SDK below the given level are not logged. Messages
+ * from its dependencies are logged at warning level or the given level, whichever is quieter,
+ * except for the bundled WebRTC library (target "libwebrtc"), which logs errors at most.
  *
  * This function should be called before other Foxglove initialization to capture output from all
  * components. Subsequent calls will have no effect.
  *
- * Log level may be overridden with the FOXGLOVE_LOG_LEVEL environment variable: "debug", "info",
- * "warn", "error", or "off". The default level is "info".
+ * The FOXGLOVE_LOG_LEVEL environment variable takes precedence over the given level. It accepts
+ * the same directives as env_logger's RUST_LOG, e.g. "debug" or "foxglove=debug,libwebrtc=warn".
+ * libwebrtc stays at error level unless a directive names it.
  *
  * Log styles (colors) may be configured with the FOXGLOVE_LOG_STYLE environment variable "never",
  * "always", or "auto" (default).
@@ -7180,6 +7182,22 @@ void foxglove_service_respond_error(struct foxglove_service_responder *responder
  */
 foxglove_error foxglove_system_info_publisher_start(const struct foxglove_system_info_publisher_options *options,
                                                     struct foxglove_system_info_publisher **out_publisher);
+#endif
+
+#if !defined(__wasm__)
+/**
+ * Get the ID of the channel that the system info publisher logs to.
+ *
+ * The publisher sources this channel's data itself, so an application that reacts to channel
+ * subscriptions can use this ID to recognize subscriptions that need no action.
+ *
+ * # Safety
+ * `publisher` must be a valid pointer to a handle returned by
+ * [`foxglove_system_info_publisher_start`] that has not been stopped or detached.
+ *
+ * If the passed publisher is null, an invalid ID of 0 is returned.
+ */
+uint64_t foxglove_system_info_publisher_get_channel_id(const struct foxglove_system_info_publisher *publisher);
 #endif
 
 #if !defined(__wasm__)
